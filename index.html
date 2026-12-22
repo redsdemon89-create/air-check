@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="description" content="비행기 타기 전, 이 물건은 기내? 위탁? 한눈에 확인하고 짐을 챙기세요." />
+  <title>AIR CHECK · 수하물 짐 싸기 도우미</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+        <div>
+          <div class="brand-name">AIR CHECK</div>
+          <div class="brand-sub">수하물 짐 싸기 도우미</div>
+        </div>
+      </div>
+      <div class="mode" role="radiogroup" aria-label="노선 선택">
+        <button class="mode-btn" data-mode="intl" role="radio">국제선</button>
+        <button class="mode-btn" data-mode="dom" role="radio">국내선</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 검색 -->
+    <section id="view-search" class="view">
+      <div class="hero">
+        <h1>이 물건, <span class="hl-cabin">기내</span>? <span class="hl-checked">위탁</span>?</h1>
+        <p>물품을 검색하고 <b>+</b>를 누르면 어느 가방에 넣을지 자동으로 정리해 드려요.</p>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+        <input id="q" type="search" placeholder="예: 보조배터리, 선크림, 라이터" autocomplete="off" />
+        <button id="q-clear" class="icon-btn" aria-label="검색어 지우기" hidden>✕</button>
+      </div>
+      <div id="quick" class="quick"></div>
+      <div id="cats" class="cats" role="tablist"></div>
+      <div id="list" class="list"></div>
+    </section>
+
+    <!-- 내 짐 -->
+    <section id="view-bag" class="view" hidden>
+      <div id="ticket" class="ticket"></div>
+      <div id="bag" class="bag"></div>
+    </section>
+
+    <!-- 규정 -->
+    <section id="view-rules" class="view" hidden>
+      <div class="hero">
+        <h1>수하물 규정 모음</h1>
+        <p>공통 기준과 공항별 특별 규정을 확인하세요.</p>
+      </div>
+      <div id="rules"></div>
+      <p class="disclaimer">※ 정리된 자료를 기준으로 한 안내입니다. 항공사·국가·공항별로 규정이 다를 수 있으니 출발 전 이용 항공사에 꼭 확인하세요.</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="메뉴">
+    <button class="tab" data-tab="search">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+      <span>물품 검색</span>
+    </button>
+    <button class="tab" data-tab="bag">
+      <svg viewBox="0 0 24 24"><path d="M17 6h-2V3a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h1v1h2v-1h4v1h2v-1h1a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM11 4h2v2h-2V4zm-2 14H8v-8h1v8zm3.5 0h-1v-8h1v8zm3.5 0h-1v-8h1v8z"/></svg>
+      <span>내 짐 싸기</span>
+      <b id="bag-count" class="count" hidden>0</b>
+    </button>
+    <button class="tab" data-tab="rules">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      <span>규정 보기</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
