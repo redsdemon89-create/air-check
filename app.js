@@ -240,7 +240,7 @@
     const done = z !== 'no' && e.done;
     return `
       <li class="bag-item ${done ? 'done' : ''}">
-        ${z === 'no' ? '<span class="x-mark">✕</span>' : `<button class="check ${done ? 'on' : ''}" data-act="done" data-id="${e.id}" aria-label="챙김 표시">${done ? '✓' : ''}</button>`}
+        ${z === 'no' ? '<span class="x-mark">✕</span>' : `<button class="tick ${done ? 'on' : ''}" data-act="done" data-id="${e.id}" aria-label="챙김 표시">${done ? '✓' : ''}</button>`}
         <div class="bag-text">
           <span class="bag-name">${esc(item.name)}</span>
           ${note ? `<span class="bag-note">${esc(note)}</span>` : ''}

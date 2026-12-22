@@ -239,11 +239,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .zone-list { list-style: none; margin: 0; padding: 0 8px 8px; }
 .bag-item { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--line); }
 .bag-item:first-child { border-top: 0; }
-.check {
+.tick {
   width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid #c9d3e1;
   color: #fff; font-size: 15px; font-weight: 800; display: grid; place-items: center; transition: .15s;
 }
-.check.on { background: var(--ok); border-color: var(--ok); }
+.tick.on { background: var(--ok); border-color: var(--ok); }
 .x-mark { width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--no); font-weight: 800; }
 .bag-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .bag-name { font-weight: 600; font-size: 15px; }
