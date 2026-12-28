@@ -100,7 +100,7 @@ const GROUPS = [
   { cat: 'elec', name: '습식 배터리', members: ['습식 배터리'], kw: '배터리 납축전지', cabin: no('항공기 탑재 불가'), checked: no('항공기 탑재 불가') },
 
   // ───────── 4. 라이터·인화성 ─────────
-  { cat: 'fire', name: '일반 라이터', noCaution: true, members: ['일반 라이터'], kw: '라이타 담배', cabin: cond('소형 안전 라이터 1인당 1개 · 중국: 기내·위탁 모두 불가'), checked: no('중국: 기내·위탁 모두 불가') },
+  { cat: 'fire', name: '일반 라이터', noCaution: true, members: ['일반 라이터'], kw: '라이타 담배', cabin: cond('소형 안전 라이터 1인당 1개\n중국: 기내·위탁 모두 불가'), checked: no('중국: 기내·위탁 모두 불가') },
   { cat: 'fire', name: '라이터 오일 (연료)', members: ['라이터 오일'], kw: '라이타 연료', cabin: no(), checked: no() },
   { cat: 'fire', name: '토치 라이터 (버너 라이터)', members: ['토치 라이터', '버너 라이터'], kw: '라이타 토치 버너', cabin: no(), checked: no() },
   { cat: 'fire', name: '토치', members: ['토치'], kw: '가스토치 주방 캠핑', cabin: no(), checked: no() },

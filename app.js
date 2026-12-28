@@ -5,7 +5,7 @@
   const norm = (s) => String(s).toLowerCase().replace(/[\s·().,\-]/g, '');
 
   const LABEL = { ok: '가능', cond: '조건부', no: '불가', check: '확인 필요' };
-  const CAUTION = '주의하세요. 항공사별 확인이 필요합니다';
+  const CAUTION = '주의하세요';
   const ZONES = {
     cabin: { label: '기내 가방', en: 'CABIN BAG', icon: '🎒', desc: '비행기 안에 들고 타는 가방' },
     checked: { label: '위탁 수하물', en: 'CHECKED BAG', icon: '🧳', desc: '카운터에서 부치는 캐리어' },
