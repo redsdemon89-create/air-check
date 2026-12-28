@@ -411,3 +411,4 @@ button.member:hover { border-color: var(--sky); color: var(--sky); }
 .modal-no { margin: 10px 0 6px; font-size: 22px; font-weight: 800; color: var(--no); }
 .modal-sub { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: #44526a; }
 .modal-box .btn { width: 100%; }
+.info { white-space: pre-line; }

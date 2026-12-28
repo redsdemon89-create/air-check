@@ -21,6 +21,7 @@
   state.bag = (state.bag || []).filter((e) => e.custom || UNITS[e.id]);
 
   let openId = null;
+  let openMember = null;
   let query = '';
 
   // ---------- 규정 판단 ----------
@@ -48,7 +49,11 @@
     return 'checked';
   }
   const movable = (u) => ['ok', 'cond'].includes(cabinOf(u).s) && ['ok', 'cond'].includes(checkedOf(u).s);
-  function unitOf(e) { return e.custom ? { id: e.k, name: e.name, full: e.name, custom: true, cat: 'custom' } : UNITS[e.id]; }
+  function unitOf(e) {
+    if (e.custom) return { id: e.k, name: e.name, full: e.name, custom: true, cat: 'custom' };
+    const u = UNITS[e.id];
+    return u && e.label && u.memberRules && u.memberRules[e.label] ? { ...u, ...u.memberRules[e.label] } : u;
+  }
   function zoneOf(e) {
     const u = unitOf(e);
     if (e.zone && movable(u) && (e.zone === 'cabin' || e.zone === 'checked')) return e.zone;
@@ -77,40 +82,44 @@
   // ---------- 렌더링: 검색 ----------
   const pill = (where, st) => `<span class="pill ${st.s}"><i>${where}</i>${LABEL[st.s]}</span>`;
 
-  function passCol(icon, title, en, st) {
+  const noCaution = (u) => u.cat === 'elec' || u.noCaution || (u.group && u.group.noCaution);
+  function passCol(icon, title, en, st, u) {
     const c = st.s === 'cond';
-    const liqRule = c && st.n && st.n.startsWith(LIQ);
+    const small = c && st.n && (st.n.includes(LIQ) || st.n.includes(BATTERY_WH));
     return `
       <div class="pass-col ${c ? 'is-cond' : ''}">
         <div class="pass-head"><span>${icon}</span> ${title} <em>${en}</em></div>
         <div class="badge ${st.s}">${LABEL[st.s]}</div>
-        ${st.n ? `<p class="cond-text ${liqRule ? 'liq-rule' : ''}">${esc(st.n)}</p>` : ''}
-        ${c && !liqRule ? `<p class="caution">⚠️ ${CAUTION}</p>` : ''}
+        ${st.n ? `<p class="cond-text ${small ? 'liq-rule' : ''}">${esc(st.n)}</p>` : ''}
+        ${c && !noCaution(u) ? `<p class="caution">⚠️ ${CAUTION}</p>` : ''}
       </div>`;
   }
 
   function unitBlock(u, withTitle) {
     const c = cabinOf(u), k = checkedOf(u);
     const [tone, title, sub] = recSentence(u);
-    const added = inBag(u.id);
+    const added = inBag(u.id, u._label);
     return `
       <div class="unit ${isCond(u) ? 'unit-cond' : ''}">
         ${withTitle ? `<div class="unit-title">${u.icon ? u.icon + ' ' : ''}${esc(u.name)}${u.warn ? ` <span class="warn-tag">⚠ ${esc(u.warn)}</span>` : ''}</div>` : ''}
         ${u.group && u.members ? `<div class="members-label">기기 선택 <small>눌러서 하나씩 담을 수 있어요</small></div>
           <div class="members">${u.members.map((m) => memberBtn(u.id, m)).join('')}</div>` : ''}
         <div class="pass">
-          ${passCol('🎒', '기내 휴대', 'CABIN', c)}
+          ${passCol('🎒', '기내 휴대', 'CABIN', c, u)}
           <div class="pass-sep" aria-hidden="true"></div>
-          ${passCol('🧳', '위탁 수하물', 'CHECKED', k)}
+          ${passCol('🧳', '위탁 수하물', 'CHECKED', k, u)}
         </div>
         <div class="rec rec-${tone}">
           <div><div class="rec-title">${title}</div>${sub ? `<div class="rec-sub">${esc(sub)}</div>` : ''}</div>
-          <button class="btn ${added ? 'btn-ghost' : 'btn-primary'}" data-act="toggle" data-id="${u.id}">${added ? '✓ 담김 · 빼기' : '+ 내 짐에 담기'}</button>
+          <button class="btn ${added ? 'btn-ghost' : 'btn-primary'}" data-act="toggle" data-id="${u.id}" data-label="${esc(u._label || '')}">${added ? '✓ 담김 · 빼기' : '+ 내 짐에 담기'}</button>
         </div>
       </div>`;
   }
 
   const memberBtn = (id, m) => `<button class="member ${inBag(id, m) ? 'on' : ''}" data-act="member" data-id="${id}" data-label="${esc(m)}">${inBag(id, m) ? '✓ ' : ''}${esc(m)}</button>`;
+
+  // 묶음 안 개별 물품: 물품별 규정(memberRules)이 있으면 반영
+  const memberUnit = (g, m) => ({ ...g, ...((g.memberRules && g.memberRules[m]) || {}), name: m, _label: m });
 
   function memberChips(g) {
     if ((g.members.length <= 1 && !g.img) || g.variants || g.big) return '';
@@ -145,7 +154,7 @@
       detail = `<div class="detail">
         ${g.info ? `<div class="info">${esc(g.info)}</div>` : ''}
         ${memberChips(g)}
-        ${g.variants ? g.variants.map((v) => unitBlock(v, true)).join('') : unitBlock(g, false)}
+        ${g.variants ? g.variants.map((v) => unitBlock(v, true)).join('') : g.big && openMember ? unitBlock(memberUnit(g, openMember), true) : unitBlock(g, false)}
       </div>`;
     }
     return `
@@ -400,9 +409,9 @@
     const { act, id, k, label } = el.dataset;
     const entry = state.bag.find((e) => e.k === k);
     switch (act) {
-      case 'open': openId = openId === id ? null : id; renderSearch(); break;
-      case 'toggle': if (UNITS[id] && !UNITS[id].group) openId = id; toggle(id); break;
-      case 'member': toggle(id, label); break;
+      case 'open': openId = openId === id ? null : id; openMember = null; renderSearch(); break;
+      case 'toggle': if (UNITS[id] && !UNITS[id].group) openId = id; toggle(id, label || ''); break;
+      case 'member': if (UNITS[id] && UNITS[id].big) { openId = id; openMember = label; } toggle(id, label); break;
       case 'quick': openId = id; query = GROUPS.find((g) => g.id === id).name; $('#q').value = query; renderSearch(); break;
       case 'cat': state.cat = id; openId = null; renderSearch(); break;
       case 'custom': {
@@ -426,7 +435,6 @@
   $$('.tab').forEach((t) => t.addEventListener('click', () => { state.tab = t.dataset.tab; render(); window.scrollTo(0, 0); }));
   $$('.mode-btn').forEach((b) => b.addEventListener('click', () => {
     state.mode = b.dataset.mode; save(); render();
-    toast(state.mode === 'dom' ? '🇰🇷 국내선: 액체류 용기당 500ml 이하, 1인 합계 2L 이내' : '🌏 국제선: 액체류 100ml 이하 / 1L 지퍼백 1개');
   }));
   $('#q').addEventListener('input', (e) => { query = e.target.value.trim(); openId = null; renderSearch(); });
   $('#q-clear').addEventListener('click', () => { query = ''; $('#q').value = ''; openId = null; renderSearch(); $('#q').focus(); });

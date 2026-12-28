@@ -23,7 +23,7 @@ const CATEGORIES = [
 const ZIP = '1L 지퍼백 (20.5cm × 20.5cm / 15cm × 25cm) 1개';
 const LIQ = `100ml 이하 용기\n${ZIP}\n용기에 용량 표기가 없을 경우 기내 반입 불가`;
 const LIQ_TIP = '100ml 이하 소용량은 1L 투명 지퍼백에 넣으면 기내 반입도 가능해요.';
-const BATTERY_WH = '용량 160Wh 이하의 경우 1인당 2개까지 객실 반입 가능, 단, 100Wh 초과, 160Wh 이하의 경우 항공사 승인 필요';
+const BATTERY_WH = '용량 160Wh 이하의 경우 1인당 2개까지 객실 반입 가능\n단, 100Wh 초과, 160Wh 이하의 경우 항공사 승인 필요';
 const DEVICES = ['노트북', '태블릿', '휴대전화', '디지털카메라', '블루투스 이어폰', '헤드폰', '전자담배', '스마트워치', '휴대용 선풍기', '전동칫솔', '휴대용 게임기', '드론', '전동면도기'];
 const NO_RULE = '자료에 구체적인 규정이 없어요. 항공사에 확인하세요.';
 
@@ -46,11 +46,11 @@ const GROUPS = [
   liquid('beauty', '아이 메이크업', ['마스카라', '아이라이너'], { kw: '눈화장' }),
   { cat: 'beauty', name: '스틱형', members: ['쉐딩스틱', '립라이너'], kw: '스틱', cabin: ok(), checked: ok() },
   liquid('beauty', '세면용품', ['렌즈 세척액', '아이 리무버', '네일 리무버', '클렌징 오일', '클렌징 워터', '클렌징 폼'], { kw: '렌즈 식염수 클렌저 리무버 아세톤 세안' }),
+  liquid('beauty', '스프레이', ['헤어스프레이', '픽서', '드라이 샴푸'], { kw: '헤어 스프레이 메이크업 픽서 고정 드라이샴푸 에어로졸' }),
   {
-    cat: 'beauty', name: '헤어', members: ['헤어드라이기', '유선 고데기', '헤어스프레이', '무선 고데기'], kw: '드라이기 드라이어 고데기 매직기 스프레이',
+    cat: 'beauty', name: '헤어', members: ['헤어드라이기', '유선 고데기', '무선 고데기'], kw: '드라이기 드라이어 고데기 매직기',
     variants: [
       { name: '헤어드라이기 · 유선 고데기', cabin: ok(), checked: ok() },
-      { name: '헤어스프레이', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
       { name: '무선 고데기 (배터리 일체형)', warn: '되도록 챙기지 않기', cabin: no(), checked: no() },
       { name: '무선 고데기 (배터리 분리형)', warn: '되도록 챙기지 않기', cabin: cond('배터리는 기내에 휴대'), checked: cond('본체는 위탁 가능 (배터리 분리 후)'), rec: 'checked', tip: '배터리는 빼서 기내 가방에, 본체는 위탁 수하물에 넣으세요.' },
     ],
@@ -65,7 +65,6 @@ const GROUPS = [
       { name: '액체 (스프레이·롤온)', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
     ],
   },
-  { cat: 'beauty', name: '면세점 구매 술·화장품', members: ['면세점 구매 술', '면세점 구매 화장품'], kw: '면세품 주류 위스키 와인', cabin: chk(), checked: chk() },
 
   // ───────── 2. 액체·젤·스프레이 ─────────
   liquid('liquid', '위생용품', ['샴푸', '린스', '트리트먼트', '바디워시', '핸드워시', '치약', '가글액'], { kw: '세면도구 컨디셔너 샤워젤 물비누 양치 구강청결제' }),
@@ -82,6 +81,7 @@ const GROUPS = [
     kw: '랩탑 아이패드 핸드폰 스마트폰 카메라 에어팟 이어폰 헤드셋 아이코스 애플워치 손풍기 칫솔 닌텐도 스위치 면도기 쉐이버',
     info: '🔋 배터리 용량을 확인하세요 — ' + BATTERY_WH + '. 전동면도기는 기내·위탁 모두 가능해요.',
     cabin: ok('기내 반입 가능'), checked: cond('전원을 끄면 가능하나 기내 휴대 권장'), rec: 'cabin',
+    memberRules: { '전동면도기': { cabin: ok('기내 반입 가능'), checked: ok('위탁 반입 가능') } },
   },
   {
     cat: 'elec', name: '배터리 외장형(분리형) 기기', big: true, icon: '🔌',
@@ -100,29 +100,30 @@ const GROUPS = [
   { cat: 'elec', name: '습식 배터리', members: ['습식 배터리'], kw: '배터리 납축전지', cabin: no('항공기 탑재 불가'), checked: no('항공기 탑재 불가') },
 
   // ───────── 4. 라이터·인화성 ─────────
-  { cat: 'fire', name: '일반 라이터', members: ['일반 라이터'], kw: '라이타 담배', cabin: cond('소형 안전 라이터 1인당 1개 · 중국: 기내·위탁 모두 불가'), checked: no('중국: 기내·위탁 모두 불가') },
+  { cat: 'fire', name: '일반 라이터', noCaution: true, members: ['일반 라이터'], kw: '라이타 담배', cabin: cond('소형 안전 라이터 1인당 1개 · 중국: 기내·위탁 모두 불가'), checked: no('중국: 기내·위탁 모두 불가') },
   { cat: 'fire', name: '라이터 오일 (연료)', members: ['라이터 오일'], kw: '라이타 연료', cabin: no(), checked: no() },
   { cat: 'fire', name: '토치 라이터 (버너 라이터)', members: ['토치 라이터', '버너 라이터'], kw: '라이타 토치 버너', cabin: no(), checked: no() },
   { cat: 'fire', name: '토치', members: ['토치'], kw: '가스토치 주방 캠핑', cabin: no(), checked: no() },
   { cat: 'fire', name: '부탄가스', members: ['부탄가스'], kw: '가스 캠핑', cabin: no(), checked: no() },
-  { cat: 'fire', name: '성냥 (소형 안전성냥)', members: ['소형 안전성냥'], kw: '성냥', cabin: cond('소형 안전성냥 1인당 1개'), checked: no() },
+  { cat: 'fire', name: '성냥 (소형 안전성냥)', noCaution: true, members: ['소형 안전성냥'], kw: '성냥', cabin: cond('소형 안전성냥 1인당 1개'), checked: no() },
   { cat: 'fire', name: '딱성냥·대형 곽성냥', members: ['딱성냥', '대형 곽성냥'], kw: '성냥 마찰성냥', cabin: no(), checked: no() },
   { cat: 'fire', name: '캠핑용 연료', members: ['캠핑용 연료'], kw: '캠핑 연료 가스', cabin: no(), checked: no() },
 
   // ───────── 5. 날카로운 물품·공구 ─────────
-  { cat: 'sharp', name: '가위', members: ['가위'], cabin: cond('날 길이 6cm 이하'), checked: ok() },
+  { cat: 'sharp', name: '가위', noCaution: true, members: ['가위'], cabin: cond('날 길이 6cm 이하'), checked: ok() },
   { cat: 'sharp', name: '칼', img: true, members: ['커터칼', '맥가이버칼', '면도날 (분리형)'], kw: '카터칼 나이프 스위스 면도날', cabin: no(), checked: ok() },
   { cat: 'sharp', name: '공구', img: true, members: ['드라이버', '렌치', '펜치', '망치', '공구 세트'], kw: '스패너 공구', cabin: no(), checked: ok() },
   { cat: 'sharp', name: '바늘', img: true, members: ['낚싯바늘', '주사바늘', '바느질용 바늘', '코바늘', '재봉바늘'], kw: '낚시 주사침 바느질 뜨개질 재봉', cabin: ok(), checked: ok() },
   { cat: 'sharp', name: '다용도 공구', members: ['다용도 공구'], kw: '공구 멀티툴', cabin: no(), checked: ok() },
   { cat: 'sharp', name: '일회용 면도기', members: ['일회용 면도기'], kw: '면도기', cabin: ok(), checked: ok() },
   { cat: 'sharp', name: '손톱깎이', members: ['손톱깎이'], kw: '손톱 깍이', cabin: ok(), checked: ok() },
-  { cat: 'sharp', name: '눈썹칼', members: ['눈썹칼'], kw: '칼 미용', cabin: cond('칼날 길이 6cm 미만, 플라스틱 보호캡 필요'), checked: ok() },
+  { cat: 'sharp', name: '눈썹칼', noCaution: true, members: ['눈썹칼'], kw: '칼 미용', cabin: cond('칼날 길이 6cm 미만, 플라스틱 보호캡 필요'), checked: ok() },
   { cat: 'sharp', name: '족집게·핀셋', members: ['족집게', '핀셋'], cabin: ok(), checked: ok() },
 
   // ───────── 6. 식품·의약품·생활 ─────────
   { cat: 'life', name: '고체형 음식', members: ['과자', '초콜릿', '사탕', '즉석밥', '견과류', '한약·홍삼 (가루·환)'], kw: '간식 음식 햇반 건강보조식품 영양제', cabin: ok('고체 형태'), checked: ok() },
   liquid('life', '액체형 음식', ['한약·홍삼 (액체)', '음료수', '생수', '주스', '우유', '꿀', '잼', '땅콩버터', '김치', '고추장', '된장', '간장', '케첩', '젤리 (푸딩)'], { kw: '음식 음료 물 커피 반찬 장류 소스 케찹 파우치' }),
+  { cat: 'life', name: '면세점 구매 술·화장품', members: ['면세점 구매 술', '면세점 구매 화장품'], kw: '면세품 주류 위스키 와인 술 화장품', cabin: ok('기내 반입 가능'), checked: ok('위탁 반입 가능') },
   { cat: 'life', name: '육류', members: ['육류'], kw: '고기 육포 소시지 음식', cabin: cond(LIQ + '\n도착 공항 입국 금지 주의'), checked: cond('항공사별 다름'), liq: true, rec: 'checked', tip: '많은 국가에서 육류 입국을 금지해요. 도착 국가 검역 규정을 확인하세요.' },
   { cat: 'life', name: '컵라면', members: ['컵라면'], kw: '라면 음식', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
   { cat: 'life', name: '고체 의약품', members: ['비타민', '알약 (처방약)', '알약 (일반약)'], kw: '약 의약품 영양제 진통제 처방약 일반약', cabin: ok(), checked: ok(), rec: 'cabin' },
