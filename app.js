@@ -79,12 +79,13 @@
 
   function passCol(icon, title, en, st) {
     const c = st.s === 'cond';
+    const liqRule = c && st.n && st.n.startsWith(LIQ);
     return `
       <div class="pass-col ${c ? 'is-cond' : ''}">
         <div class="pass-head"><span>${icon}</span> ${title} <em>${en}</em></div>
         <div class="badge ${st.s}">${LABEL[st.s]}</div>
-        ${st.n ? `<p class="cond-text">${esc(st.n)}</p>` : ''}
-        ${c ? `<p class="caution">⚠️ ${CAUTION}</p>` : ''}
+        ${st.n ? `<p class="cond-text ${liqRule ? 'liq-rule' : ''}">${esc(st.n)}</p>` : ''}
+        ${c && !liqRule ? `<p class="caution">⚠️ ${CAUTION}</p>` : ''}
       </div>`;
   }
 

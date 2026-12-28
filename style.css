@@ -393,3 +393,5 @@ button.member:hover { border-color: var(--sky); color: var(--sky); }
   .detail .pass { gap: 10px; }
 }
 .item.big .item-name { flex: 1; min-width: 0; }
+.cond-text, .bag-note { white-space: pre-line; }
+.pass-col.is-cond .cond-text.liq-rule { font-size: 14px; line-height: 1.55; }

@@ -21,7 +21,7 @@ const CATEGORIES = [
 ];
 
 const ZIP = '1L 지퍼백 (20.5cm × 20.5cm / 15cm × 25cm) 1개';
-const LIQ = `100ml 이하 용기, ${ZIP} · 용기에 용량 표기가 없을 경우 기내 반입 불가`;
+const LIQ = `100ml 이하 용기\n${ZIP}\n용기에 용량 표기가 없을 경우 기내 반입 불가`;
 const LIQ_TIP = '100ml 이하 소용량은 1L 투명 지퍼백에 넣으면 기내 반입도 가능해요.';
 const BATTERY_WH = '용량 160Wh 이하의 경우 1인당 2개까지 객실 반입 가능, 단, 100Wh 초과, 160Wh 이하의 경우 항공사 승인 필요';
 const NO_RULE = '자료에 구체적인 규정이 없어요. 항공사에 확인하세요.';
@@ -71,7 +71,7 @@ const GROUPS = [
   liquid('liquid', '탈취제', ['탈취제'], { kw: '스프레이 페브리즈' }),
   liquid('liquid', '방향제', ['방향제'], { kw: '스프레이 디퓨저' }),
   liquid('liquid', '액체 접착제', ['액체 접착제'], { kw: '본드 풀' }),
-  liquid('liquid', '손소독제', ['손소독제'], { kw: '손세정제 소독 알코올젤', cabin: cond(LIQ + ' · 1인당 총 500ml 이하'), domNote: '1인당 총 500ml 이하' }),
+  liquid('liquid', '손소독제', ['손소독제'], { kw: '손세정제 소독 알코올젤', cabin: cond(LIQ + '\n1인당 총 500ml 이하'), domNote: '1인당 총 500ml 이하' }),
   { cat: 'liquid', name: '살충제 스프레이', members: ['살충제 스프레이'], kw: '모기약 에프킬라 스프레이', cabin: no(), checked: no() },
 
   // ───────── 3. 전자기기·배터리 ─────────
@@ -117,10 +117,10 @@ const GROUPS = [
   // ───────── 6. 식품·의약품·생활 ─────────
   { cat: 'life', name: '고체형 음식', members: ['과자', '초콜릿', '사탕', '즉석밥', '견과류', '한약·홍삼 (가루·환)'], kw: '간식 음식 햇반 건강보조식품 영양제', cabin: ok('고체 형태'), checked: ok() },
   liquid('life', '액체형 음식', ['한약·홍삼 (액체)', '음료수', '생수', '주스', '우유', '꿀', '잼', '땅콩버터', '김치', '고추장', '된장', '간장', '케첩', '젤리 (푸딩)'], { kw: '음식 음료 물 커피 반찬 장류 소스 케찹 파우치' }),
-  { cat: 'life', name: '육류', members: ['육류'], kw: '고기 육포 소시지 음식', cabin: cond(LIQ + ' · 도착 공항 입국 금지 주의'), checked: cond('항공사별 다름'), liq: true, rec: 'checked', tip: '많은 국가에서 육류 입국을 금지해요. 도착 국가 검역 규정을 확인하세요.' },
+  { cat: 'life', name: '육류', members: ['육류'], kw: '고기 육포 소시지 음식', cabin: cond(LIQ + '\n도착 공항 입국 금지 주의'), checked: cond('항공사별 다름'), liq: true, rec: 'checked', tip: '많은 국가에서 육류 입국을 금지해요. 도착 국가 검역 규정을 확인하세요.' },
   { cat: 'life', name: '컵라면', members: ['컵라면'], kw: '라면 음식', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
   { cat: 'life', name: '고체 의약품', members: ['비타민', '알약 (처방약)', '알약 (일반약)'], kw: '약 의약품 영양제 진통제 처방약 일반약', cabin: ok(), checked: ok(), rec: 'cabin' },
-  liquid('life', '액체 의약품', ['연고', '파스', '소독약', '물약·시럽'], { kw: '약 크림 패치 과산화수소 빨간약 시럽', cabin: cond(LIQ + ' · 100ml 초과 시 처방전 또는 의사 소견서 필요') }),
+  liquid('life', '액체 의약품', ['연고', '파스', '소독약', '물약·시럽'], { kw: '약 크림 패치 과산화수소 빨간약 시럽', cabin: cond(LIQ + '\n100ml 초과 시 처방전 또는 의사 소견서 필요') }),
   { cat: 'life', name: '주사기', members: ['주사기'], kw: '인슐린 의료', cabin: ok(), checked: ok(), rec: 'cabin' },
   { cat: 'life', name: '수은 체온계', members: ['수은 체온계'], kw: '체온계', cabin: no(), checked: cond('보호 케이스에 담아 1개만 위탁') },
   { cat: 'life', name: '전자체온계', members: ['전자체온계'], kw: '체온계', cabin: ok(), checked: ok() },
