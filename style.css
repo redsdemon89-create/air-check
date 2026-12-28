@@ -395,3 +395,19 @@ button.member:hover { border-color: var(--sky); color: var(--sky); }
 .item.big .item-name { flex: 1; min-width: 0; }
 .cond-text, .bag-note { white-space: pre-line; }
 .pass-col.is-cond .cond-text.liq-rule { font-size: 14px; line-height: 1.55; }
+
+/* v3: 기기 개별 선택 · 외장형 본체/배터리 · 변경 불가 창 */
+.big-members .big-hint { width: 100%; font-size: 12px; color: #6b7a90; margin-bottom: 2px; }
+.big-variants { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.big-variant { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 1.5px solid #d6e2f5; border-radius: 12px; background: #f5f9ff; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.big-variant b { font-size: 15px; }
+.big-variant small { font-size: 12px; color: #6b7a90; }
+.modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }
+.modal[hidden] { display: none; }
+.modal-back { position: absolute; inset: 0; background: rgba(11, 31, 58, .55); }
+.modal-box { position: relative; width: min(340px, 100%); background: #fff; border-radius: 18px; padding: 24px 20px 18px; text-align: center; border: 2px solid var(--no); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.modal-icon { font-size: 36px; }
+.modal-name { margin-top: 6px; font-weight: 700; color: #0b1f3a; }
+.modal-no { margin: 10px 0 6px; font-size: 22px; font-weight: 800; color: var(--no); }
+.modal-sub { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: #44526a; }
+.modal-box .btn { width: 100%; }

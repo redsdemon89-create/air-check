@@ -95,7 +95,9 @@
     const added = inBag(u.id);
     return `
       <div class="unit ${isCond(u) ? 'unit-cond' : ''}">
-        ${withTitle ? `<div class="unit-title">${esc(u.name)}${u.warn ? ` <span class="warn-tag">⚠ ${esc(u.warn)}</span>` : ''}</div>` : ''}
+        ${withTitle ? `<div class="unit-title">${u.icon ? u.icon + ' ' : ''}${esc(u.name)}${u.warn ? ` <span class="warn-tag">⚠ ${esc(u.warn)}</span>` : ''}</div>` : ''}
+        ${u.group && u.members ? `<div class="members-label">기기 선택 <small>눌러서 하나씩 담을 수 있어요</small></div>
+          <div class="members">${u.members.map((m) => memberBtn(u.id, m)).join('')}</div>` : ''}
         <div class="pass">
           ${passCol('🎒', '기내 휴대', 'CABIN', c)}
           <div class="pass-sep" aria-hidden="true"></div>
@@ -107,6 +109,8 @@
         </div>
       </div>`;
   }
+
+  const memberBtn = (id, m) => `<button class="member ${inBag(id, m) ? 'on' : ''}" data-act="member" data-id="${id}" data-label="${esc(m)}">${inBag(id, m) ? '✓ ' : ''}${esc(m)}</button>`;
 
   function memberChips(g) {
     if ((g.members.length <= 1 && !g.img) || g.variants || g.big) return '';
@@ -121,7 +125,7 @@
     }
     return `<div class="members-label">구성용품 <small>${canAdd ? '눌러서 하나씩 담을 수 있어요' : ''}</small></div>
       <div class="members">${g.members.map((m) => canAdd
-        ? `<button class="member ${inBag(g.id, m) ? 'on' : ''}" data-act="member" data-id="${g.id}" data-label="${esc(m)}">${inBag(g.id, m) ? '✓ ' : ''}${esc(m)}</button>`
+        ? memberBtn(g.id, m)
         : `<span class="member static">${esc(m)}</span>`).join('')}</div>`;
   }
 
@@ -160,7 +164,8 @@
             ? `<button class="add ${added ? 'added' : ''}" data-act="open" data-id="${g.id}" aria-label="세부 항목 보기">${added ? '✓' : '›'}</button>`
             : `<button class="add ${added ? 'added' : ''}" data-act="toggle" data-id="${g.id}" aria-label="${added ? '내 짐에서 빼기' : '내 짐에 담기'}">${added ? '✓' : '+'}</button>`}
         </div>
-        ${g.big ? `<div class="big-members">${g.members.map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+        ${g.big && !g.variants ? `<div class="big-members"><div class="big-hint">기기를 눌러 하나씩 담을 수 있어요</div>${g.members.map((m) => memberBtn(g.id, m)).join('')}</div>` : ''}
+        ${g.big && g.variants && !open ? `<div class="big-members big-variants">${g.variants.map((v) => `<button class="big-variant" data-act="open" data-id="${g.id}"><b>${v.icon || ''} ${esc(v.name)}</b><small>${v.members.length}종 · 눌러서 선택</small></button>`).join('')}</div>` : ''}
         ${detail}
       </article>`;
   }
@@ -297,7 +302,7 @@
     if (z === 'check' && !u.custom) note = [cabinOf(u).s === 'check' ? '' : '기내: ' + LABEL[cabinOf(u).s], checkedOf(u).s === 'check' ? '' : '위탁: ' + LABEL[checkedOf(u).s]].filter(Boolean).join(' · ');
     if (u.custom) note = '직접 추가한 물품 · 자료에 규정 없음';
     const name = e.label ? `${e.label} <small>${esc(u.full)}</small>` : esc(u.full);
-    const canMove = !u.custom && movable(u) && (z === 'cabin' || z === 'checked');
+    const canMove = (!u.custom && movable(u) && (z === 'cabin' || z === 'checked')) || (u.lockCabin && z === 'cabin');
     const done = z !== 'no' && e.done;
     return `
       <li class="bag-item ${done ? 'done' : ''}">
@@ -347,6 +352,23 @@
     if (state.tab === 'rules') renderRules();
   }
 
+  function showBlocked(e) {
+    const u = unitOf(e);
+    let m = $('#modal');
+    if (!m) { m = document.createElement('div'); m.id = 'modal'; m.className = 'modal'; document.body.appendChild(m); }
+    m.innerHTML = `
+      <div class="modal-back" data-act="modal-close"></div>
+      <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-icon">🔋</div>
+        <div class="modal-name">${esc(e.label || u.full)}</div>
+        <p id="modal-title" class="modal-no">위탁 수하물로 변경 불가</p>
+        <p class="modal-sub">분리한 배터리는 화재 위험 때문에 위탁 수하물에 넣을 수 없어요.<br/>반드시 <b>기내 가방</b>에 넣으세요.</p>
+        <button class="btn btn-primary" data-act="modal-close">확인</button>
+      </div>`;
+    m.hidden = false;
+    m.querySelector('.btn').focus();
+  }
+
   let toastTimer;
   function toast(html) {
     const t = $('#toast');
@@ -392,9 +414,11 @@
         break;
       }
       case 'done': if (entry) { entry.done = !entry.done; save(); renderBag(); } break;
-      case 'move': if (entry) { entry.zone = zoneOf(entry) === 'cabin' ? 'checked' : 'cabin'; save(); renderBag(); } break;
+      case 'move': if (entry && unitOf(entry).lockCabin) { showBlocked(entry); break; }
+        if (entry) { entry.zone = zoneOf(entry) === 'cabin' ? 'checked' : 'cabin'; save(); renderBag(); } break;
       case 'remove': state.bag = state.bag.filter((e) => e.k !== k); save(); render(); break;
       case 'reset': if (confirm('담은 짐을 모두 비울까요?')) { state.bag = []; save(); render(); } break;
+      case 'modal-close': $('#modal').hidden = true; break;
       case 'go': state.tab = id; render(); window.scrollTo(0, 0); break;
     }
   });
