@@ -25,13 +25,17 @@
   let query = '';
 
   // ---------- 규정 판단 ----------
-  const dom = (u) => state.mode === 'dom' && u.liq;
+  // 국내선 스프레이류(스프레이·향수·방향제·탈취제·미스트)는 별도 기준
+  const sprayDom = (u) => state.mode === 'dom' && u.domSpray;
+  const dom = (u) => state.mode === 'dom' && u.liq && !u.domSpray;
   function cabinOf(u) {
     if (u.custom) return { s: 'check', n: '' };
+    if (sprayDom(u)) return { s: 'cond', n: SPRAY_DOM };
     return dom(u) ? { s: 'ok', n: u.domNote || '' } : u.cabin;
   }
   function checkedOf(u) {
     if (u.custom) return { s: 'check', n: '' };
+    if (sprayDom(u)) return { s: 'cond', n: SPRAY_DOM };
     return dom(u) ? { s: 'ok', n: '' } : u.checked;
   }
   const isCond = (u) => cabinOf(u).s === 'cond' || checkedOf(u).s === 'cond';
@@ -63,7 +67,16 @@
   const inBag = (id, label) => state.bag.some((e) => e.k === keyOf(id, label));
   const anyInBag = (id) => state.bag.some((e) => e.id === id);
 
+  // 보조배터리를 제외한 배터리 기기: 기내 최대 5개
+  const LIMIT_MSG = `보조배터리 제외 100Wh 이하 물건 ${DEVICE_CABIN_MAX}개만 가능`;
+  const cabinLimitCount = (exceptKeys = []) => state.bag.filter((e) => {
+    if (e.custom || exceptKeys.includes(e.k)) return false;
+    const u = unitOf(e);
+    return u && u.cabinLimit && zoneOf(e) === 'cabin';
+  }).length;
+
   function recSentence(u) {
+    if (sprayDom(u)) return [recOf(u), `<b>${ZONES[recOf(u)].label}</b>을 추천해요`, '인화성 스프레이는 기내·위탁 모두 반입할 수 없어요.'];
     if (dom(u)) return [recOf(u), `<b>${ZONES[recOf(u)].label}</b>을 추천해요`, '국내선은 기내·위탁 모두 가능해요. (용기당 500ml 이하, 1인 합계 2L 이내)'];
     const rec = recOf(u);
     const c = cabinOf(u), k = checkedOf(u);
@@ -82,60 +95,100 @@
   // ---------- 렌더링: 검색 ----------
   const pill = (where, st) => `<span class="pill ${st.s}"><i>${where}</i>${LABEL[st.s]}</span>`;
 
+  // 주의 문구: 물품별 문구가 있으면 그것, 전자기기·라이터·성냥·가위·눈썹칼은 없음
   const noCaution = (u) => u.cat === 'elec' || u.noCaution || (u.group && u.group.noCaution);
+  const cautionOf = (u) => u.caution || (u.group && u.group.caution) || (noCaution(u) ? '' : CAUTION);
+  const SMALL_TEXTS = [LIQ, BATTERY_WH, DEVICE_WH, SPRAY_DOM];
   function passCol(icon, title, en, st, u) {
     const c = st.s === 'cond';
-    const small = c && st.n && (st.n.includes(LIQ) || st.n.includes(BATTERY_WH));
+    const small = c && st.n && SMALL_TEXTS.some((t) => st.n.includes(t));
+    const caution = c ? cautionOf(u) : '';
     return `
       <div class="pass-col ${c ? 'is-cond' : ''}">
         <div class="pass-head"><span>${icon}</span> ${title} <em>${en}</em></div>
         <div class="badge ${st.s}">${LABEL[st.s]}</div>
         ${st.n ? `<p class="cond-text ${small ? 'liq-rule' : ''}">${esc(st.n)}</p>` : ''}
-        ${c && !noCaution(u) ? `<p class="caution">⚠️ ${CAUTION}</p>` : ''}
+        ${caution ? `<p class="caution">⚠️ ${esc(caution)}</p>` : ''}
       </div>`;
+  }
+
+  // 선택(아직 담지 않음) 상태: "id|label" 모음
+  const sel = new Set();
+  let limitWarn = null;
+  const pickedOf = (id) => [...sel].filter((x) => x.startsWith(id + '|')).map((x) => x.slice(id.length + 1));
+
+  function addButtons(u, c, k) {
+    const picked = pickedOf(u.id);
+    const labels = picked.length ? picked : [u._label || ''];
+    const data = `data-id="${u.id}" data-labels="${esc(JSON.stringify(labels))}"`;
+    const what = picked.length ? `선택한 ${picked.length}개 ` : '';
+    if (u.cat === 'elec') {
+      const where = !picked.length && inBag(u.id, u._label) ? zoneOf(state.bag.find((e) => e.k === keyOf(u.id, u._label))) : '';
+      return `
+        ${where ? `<p class="in-bag-note">✓ ${ZONES[where].label}에 담겨 있어요</p>` : ''}
+        <div class="add-two">
+          <button class="btn btn-cabin" data-act="add" data-zone="cabin" ${data} ${c.s === 'no' ? 'disabled' : ''}>${c.s === 'no' ? '기내 불가' : `🎒 ${what}기내에 담기`}</button>
+          <button class="btn btn-checked" data-act="add" data-zone="checked" ${data} ${k.s === 'no' ? 'disabled' : ''}>${k.s === 'no' ? '위탁 불가' : `🧳 ${what}위탁에 담기`}</button>
+        </div>`;
+    }
+    if (!picked.length && inBag(u.id, u._label)) {
+      return `<button class="btn btn-ghost" data-act="toggle" data-id="${u.id}" data-label="${esc(u._label || '')}">✓ 담김 · 빼기</button>`;
+    }
+    return `<button class="btn btn-primary" data-act="add" data-zone="" ${data}>+ ${what}내 짐에 담기</button>`;
   }
 
   function unitBlock(u, withTitle) {
     const c = cabinOf(u), k = checkedOf(u);
     const [tone, title, sub] = recSentence(u);
-    const added = inBag(u.id, u._label);
-    return `
-      <div class="unit ${isCond(u) ? 'unit-cond' : ''}">
-        ${withTitle ? `<div class="unit-title">${u.icon ? u.icon + ' ' : ''}${esc(u.name)}${u.warn ? ` <span class="warn-tag">⚠ ${esc(u.warn)}</span>` : ''}</div>` : ''}
-        ${u.group && u.members ? `<div class="members-label">기기 선택 <small>눌러서 하나씩 담을 수 있어요</small></div>
-          <div class="members">${u.members.map((m) => memberBtn(u.id, m)).join('')}</div>` : ''}
-        <div class="pass">
+    const both = u.group && c.s === 'ok' && k.s === 'ok';
+    const pass = both
+      ? `<div class="pass pass-both">
+          <div class="pass-col">
+            <div class="pass-head"><span>🎒🧳</span> 기내 · 위탁 수하물 <em>CABIN · CHECKED</em></div>
+            <div class="badge ok">둘 다 가능</div>
+            <p>기내 가방과 위탁 수하물 모두 넣을 수 있어요.</p>
+          </div>
+        </div>`
+      : `<div class="pass">
           ${passCol('🎒', '기내 휴대', 'CABIN', c, u)}
           <div class="pass-sep" aria-hidden="true"></div>
           ${passCol('🧳', '위탁 수하물', 'CHECKED', k, u)}
-        </div>
+        </div>`;
+    return `
+      <div class="unit ${isCond(u) ? 'unit-cond' : ''}">
+        ${withTitle ? `<div class="unit-title">${u.icon ? u.icon + ' ' : ''}${esc(u.name)}${u.warn ? ` <span class="warn-tag">⚠ ${esc(u.warn)}</span>` : ''}</div>` : ''}
+        ${u.group && u.members ? `<div class="members-label">기기 선택 <small>눌러서 고른 뒤 아래 담기 버튼을 누르세요</small></div>
+          <div class="members">${u.members.map((m) => memberBtn(u.id, m)).join('')}</div>` : ''}
+        ${pass}
         <div class="rec rec-${tone}">
           <div><div class="rec-title">${title}</div>${sub ? `<div class="rec-sub">${esc(sub)}</div>` : ''}</div>
-          <button class="btn ${added ? 'btn-ghost' : 'btn-primary'}" data-act="toggle" data-id="${u.id}" data-label="${esc(u._label || '')}">${added ? '✓ 담김 · 빼기' : '+ 내 짐에 담기'}</button>
+          ${addButtons(u, c, k)}
+          ${limitWarn === u.id ? `<p class="limit-warn">${LIMIT_MSG}</p>` : ''}
         </div>
       </div>`;
   }
 
-  const memberBtn = (id, m) => `<button class="member ${inBag(id, m) ? 'on' : ''}" data-act="member" data-id="${id}" data-label="${esc(m)}">${inBag(id, m) ? '✓ ' : ''}${esc(m)}</button>`;
+  const memberBtn = (id, m) => {
+    const on = sel.has(keyOf(id, m)), have = inBag(id, m);
+    return `<button class="member ${on ? 'on' : ''}" data-act="member" data-id="${id}" data-label="${esc(m)}" aria-pressed="${on}">${on ? '✓ ' : ''}${esc(m)}${have ? ' <i class="in-bag">담김</i>' : ''}</button>`;
+  };
 
   // 묶음 안 개별 물품: 물품별 규정(memberRules)이 있으면 반영
   const memberUnit = (g, m) => ({ ...g, ...((g.memberRules && g.memberRules[m]) || {}), name: m, _label: m });
 
   function memberChips(g) {
     if ((g.members.length <= 1 && !g.img) || g.variants || g.big) return '';
-    const canAdd = !g.variants;
+    const hint = '눌러서 고른 뒤 아래 담기 버튼을 누르세요';
     if (g.img) {
-      return `<div class="members-label">구성용품 <small>${canAdd ? '눌러서 하나씩 담을 수 있어요' : ''}</small></div>
+      return `<div class="members-label">구성용품 <small>${hint}</small></div>
         <div class="illusts">${g.members.map((m) => {
-          const on = inBag(g.id, m);
-          return `<button class="illust ${on ? 'on' : ''}" data-act="member" data-id="${g.id}" data-label="${esc(m)}">
-            <span class="illust-img">${ILLUST[m] || ''}</span><span>${esc(m)}</span>${on ? '<b class="illust-check">✓</b>' : ''}</button>`;
+          const on = sel.has(keyOf(g.id, m)), have = inBag(g.id, m);
+          return `<button class="illust ${on ? 'on' : ''}" data-act="member" data-id="${g.id}" data-label="${esc(m)}" aria-pressed="${on}">
+            <span class="illust-img">${ILLUST[m] || ''}</span><span>${esc(m)}${have ? ' <i class="in-bag">담김</i>' : ''}</span>${on ? '<b class="illust-check">✓</b>' : ''}</button>`;
         }).join('')}</div>`;
     }
-    return `<div class="members-label">구성용품 <small>${canAdd ? '눌러서 하나씩 담을 수 있어요' : ''}</small></div>
-      <div class="members">${g.members.map((m) => canAdd
-        ? memberBtn(g.id, m)
-        : `<span class="member static">${esc(m)}</span>`).join('')}</div>`;
+    return `<div class="members-label">구성용품 <small>${hint}</small></div>
+      <div class="members">${g.members.map((m) => memberBtn(g.id, m)).join('')}</div>`;
   }
 
   function groupRow(g, hit) {
@@ -148,13 +201,14 @@
       : pill('기내', cabinOf(g)) + pill('위탁', checkedOf(g));
     const added = g.variants ? g.variants.some((v) => anyInBag(v.id)) : anyInBag(g.id);
     const cond = !g.variants && isCond(g);
+    const member = open && openMember ? memberUnit(g, openMember) : null;
 
     let detail = '';
     if (open) {
       detail = `<div class="detail">
         ${g.info ? `<div class="info">${esc(g.info)}</div>` : ''}
         ${memberChips(g)}
-        ${g.variants ? g.variants.map((v) => unitBlock(v, true)).join('') : g.big && openMember ? unitBlock(memberUnit(g, openMember), true) : unitBlock(g, false)}
+        ${g.variants ? g.variants.map((v) => unitBlock(v, true)).join('') : member ? unitBlock(member, true) : unitBlock(g, false)}
       </div>`;
     }
     return `
@@ -169,11 +223,9 @@
             </span>
             <span class="pills">${pills}</span>
           </button>
-          ${g.variants
-            ? `<button class="add ${added ? 'added' : ''}" data-act="open" data-id="${g.id}" aria-label="세부 항목 보기">${added ? '✓' : '›'}</button>`
-            : `<button class="add ${added ? 'added' : ''}" data-act="toggle" data-id="${g.id}" aria-label="${added ? '내 짐에서 빼기' : '내 짐에 담기'}">${added ? '✓' : '+'}</button>`}
+          <button class="add ${added ? 'added' : ''}" data-act="open" data-id="${g.id}" aria-label="${open ? '접기' : '자세히 보기'}">${added ? '✓' : open ? '⌃' : '›'}</button>
         </div>
-        ${g.big && !g.variants ? `<div class="big-members"><div class="big-hint">기기를 눌러 하나씩 담을 수 있어요</div>${g.members.map((m) => memberBtn(g.id, m)).join('')}</div>` : ''}
+        ${g.big && !g.variants ? `<div class="big-members"><div class="big-hint">기기를 눌러 고른 뒤 담기 버튼을 누르세요</div>${g.members.map((m) => memberBtn(g.id, m)).join('')}</div>` : ''}
         ${g.big && g.variants && !open ? `<div class="big-members big-variants">${g.variants.map((v) => `<button class="big-variant" data-act="open" data-id="${g.id}"><b>${v.icon || ''} ${esc(v.name)}</b><small>${v.members.length}종 · 눌러서 선택</small></button>`).join('')}</div>` : ''}
         ${detail}
       </article>`;
@@ -292,7 +344,7 @@
     if (z === 'cabin') {
       if (state.mode === 'intl' && list.some((x) => x.u.liq)) notes.push(`🧴 액체·젤류는 <b>100ml 이하 용기</b>에 담아 <b>${ZIP}</b>에 넣으세요. <b>용량 표기가 없는 용기는 기내 반입 불가</b>예요.`);
       if (state.mode === 'dom' && list.some((x) => x.u.liq)) notes.push('🧴 국내선 액체류: 개별 용기당 <b>500ml 이하</b>, 1인 합계 <b>2L 이내</b>');
-      if (list.some((x) => x.u.cat === 'elec')) notes.push('🔋 리튬 배터리는 위탁 절대 불가! ' + esc(BATTERY_WH) + '.');
+      if (list.some((x) => x.u.cat === 'elec')) notes.push(`🔋 보조배터리·분리한 배터리는 <b>위탁 절대 불가</b>! 보조배터리를 제외한 100Wh 이하 배터리 기기는 기내에 <b>최대 ${DEVICE_CABIN_MAX}개</b>까지 (현재 ${cabinLimitCount()}개)`);
       if (list.some((x) => x.u.cat === 'fire')) notes.push('🔥 라이터·성냥은 1인당 1개만 몸에 지니고 탈 수 있어요. 중국은 라이터 반입 불가.');
     }
     if (z === 'checked') {
@@ -361,7 +413,7 @@
     if (state.tab === 'rules') renderRules();
   }
 
-  function showBlocked(e) {
+  function showBlocked(e, title, sub) {
     const u = unitOf(e);
     let m = $('#modal');
     if (!m) { m = document.createElement('div'); m.id = 'modal'; m.className = 'modal'; document.body.appendChild(m); }
@@ -370,8 +422,8 @@
       <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-icon">🔋</div>
         <div class="modal-name">${esc(e.label || u.full)}</div>
-        <p id="modal-title" class="modal-no">위탁 수하물로 변경 불가</p>
-        <p class="modal-sub">분리한 배터리는 화재 위험 때문에 위탁 수하물에 넣을 수 없어요.<br/>반드시 <b>기내 가방</b>에 넣으세요.</p>
+        <p id="modal-title" class="modal-no">${title}</p>
+        <p class="modal-sub">${sub}</p>
         <button class="btn btn-primary" data-act="modal-close">확인</button>
       </div>`;
     m.hidden = false;
@@ -384,6 +436,27 @@
     t.innerHTML = html; t.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function addItems(id, labels, zone) {
+    if (zone === 'cabin') {
+      const keys = labels.map((l) => keyOf(id, l));
+      const limited = labels.filter((l) => { const u = unitOf({ id, label: l }); return u && u.cabinLimit; }).length;
+      if (limited && cabinLimitCount(keys) + limited > DEVICE_CABIN_MAX) { limitWarn = id; renderSearch(); return; }
+    }
+    limitWarn = null;
+    labels.forEach((l) => {
+      const k = keyOf(id, l);
+      const e = state.bag.find((x) => x.k === k);
+      if (e) { if (zone) e.zone = zone; }
+      else state.bag.push({ k, id, label: l, done: false, ...(zone ? { zone } : {}) });
+      sel.delete(k);
+    });
+    const first = state.bag.find((x) => x.k === keyOf(id, labels[0]));
+    const z = zoneOf(first);
+    const name = labels.length > 1 ? `${labels[0]} 외 ${labels.length - 1}개` : (labels[0] || UNITS[id].full);
+    toast(`${ZONES[z].icon} <b>${esc(name)}</b> → ${ZONES[z].label}`);
+    save(); render();
   }
 
   function toggle(id, label) {
@@ -409,9 +482,22 @@
     const { act, id, k, label } = el.dataset;
     const entry = state.bag.find((e) => e.k === k);
     switch (act) {
-      case 'open': openId = openId === id ? null : id; openMember = null; renderSearch(); break;
-      case 'toggle': if (UNITS[id] && !UNITS[id].group) openId = id; toggle(id, label || ''); break;
-      case 'member': if (UNITS[id] && UNITS[id].big) { openId = id; openMember = label; } toggle(id, label); break;
+      case 'open': openId = openId === id ? null : id; openMember = null; limitWarn = null; renderSearch(); break;
+      case 'toggle': toggle(id, label || ''); break;
+      case 'member': {
+        // 누르면 선택만 하고, 담기 버튼을 눌러야 내 짐에 담김
+        const key = keyOf(id, label);
+        if (sel.has(key)) sel.delete(key); else sel.add(key);
+        const u = UNITS[id];
+        if (u && !u.group) {
+          openId = id;
+          if (u.big || (u.memberRules && u.memberRules[label])) openMember = sel.has(key) ? label : null;
+        }
+        limitWarn = null;
+        renderSearch();
+        break;
+      }
+      case 'add': addItems(id, JSON.parse(el.dataset.labels), el.dataset.zone || ''); break;
       case 'quick': openId = id; query = GROUPS.find((g) => g.id === id).name; $('#q').value = query; renderSearch(); break;
       case 'cat': state.cat = id; openId = null; renderSearch(); break;
       case 'custom': {
@@ -423,8 +509,17 @@
         break;
       }
       case 'done': if (entry) { entry.done = !entry.done; save(); renderBag(); } break;
-      case 'move': if (entry && unitOf(entry).lockCabin) { showBlocked(entry); break; }
-        if (entry) { entry.zone = zoneOf(entry) === 'cabin' ? 'checked' : 'cabin'; save(); renderBag(); } break;
+      case 'move': {
+        if (!entry) break;
+        const u = unitOf(entry);
+        if (u.lockCabin) { showBlocked(entry, '위탁 수하물로 변경 불가', '분리한 배터리는 화재 위험 때문에 위탁 수하물에 넣을 수 없어요.<br/>반드시 <b>기내 가방</b>에 넣으세요.'); break; }
+        const to = zoneOf(entry) === 'cabin' ? 'checked' : 'cabin';
+        if (to === 'cabin' && u.cabinLimit && cabinLimitCount([entry.k]) + 1 > DEVICE_CABIN_MAX) {
+          showBlocked(entry, '기내 가방으로 변경 불가', LIMIT_MSG + '해요.<br/>위탁 수하물에 넣거나 다른 기기를 빼 주세요.');
+          break;
+        }
+        entry.zone = to; save(); renderBag(); break;
+      }
       case 'remove': state.bag = state.bag.filter((e) => e.k !== k); save(); render(); break;
       case 'reset': if (confirm('담은 짐을 모두 비울까요?')) { state.bag = []; save(); render(); } break;
       case 'modal-close': $('#modal').hidden = true; break;

@@ -23,8 +23,15 @@ const CATEGORIES = [
 const ZIP = '1L 지퍼백 (20.5cm × 20.5cm / 15cm × 25cm) 1개';
 const LIQ = `100ml 이하 용기\n${ZIP}\n용기에 용량 표기가 없을 경우 기내 반입 불가`;
 const LIQ_TIP = '100ml 이하 소용량은 1L 투명 지퍼백에 넣으면 기내 반입도 가능해요.';
-const BATTERY_WH = '용량 160Wh 이하의 경우 1인당 2개까지 객실 반입 가능\n단, 100Wh 초과, 160Wh 이하의 경우 항공사 승인 필요';
-const DEVICES = ['노트북', '태블릿', '휴대전화', '디지털카메라', '블루투스 이어폰', '헤드폰', '전자담배', '스마트워치', '휴대용 선풍기', '전동칫솔', '휴대용 게임기', '드론', '전동면도기'];
+// 보조배터리 기내 조건
+const BATTERY_WH = '100Wh 이하: 1인당 최대 2개까지 객실 반입 가능\n100Wh 초과~160Wh 이하: 항공사 승인 후 1인당 최대 2개까지 객실 반입 가능\n160Wh 초과: 반입 불가\n배터리의 금속 단자가 다른 물체와 접촉하지 않도록 절연테이프로 감싸거나 개별 포장해 주세요.';
+// 배터리 내장형·외장형 기기 기내 조건
+const DEVICE_WH = '용량 100Wh 이하 기내 반입 가능\n100Wh 초과 시 기내 반입 불가';
+// 기내에 담을 수 있는 배터리 기기 수 (보조배터리 제외)
+const DEVICE_CABIN_MAX = 5;
+// 국내선 스프레이류 조건
+const SPRAY_DOM = '인화성이 없는 스프레이류는 항공위험물운송기준에 따라\n총 2kg(2L) 범위 내에서 1개당 500g(500ml) 이하로만 반입 가능';
+const DEVICES = ['노트북', '태블릿', '휴대전화', '디지털카메라', '블루투스 이어폰', '헤드폰', '전자담배', '스마트워치', '휴대용 선풍기', '전동칫솔', '휴대용 게임기', '드론', '전동면도기', '충전식 손난로'];
 const NO_RULE = '자료에 구체적인 규정이 없어요. 항공사에 확인하세요.';
 
 const ok = (n = '') => ({ s: 'ok', n });
@@ -38,15 +45,15 @@ const liquid = (cat, name, members, extra = {}) =>
 
 const GROUPS = [
   // ───────── 1. 화장품·미용 ─────────
-  liquid('beauty', '기초', ['스킨', '로션', '토너', '에센스', '세럼', '선크림', '선스프레이', '미스트'], { kw: '스킨케어 화장수 크림 앰플 썬크림 자외선' }),
-  liquid('beauty', '향수', ['향수'], { kw: '퍼퓸' }),
+  liquid('beauty', '기초', ['스킨', '로션', '토너', '에센스', '세럼', '선크림', '선스프레이', '미스트'], { kw: '스킨케어 화장수 크림 앰플 썬크림 자외선', memberRules: { '미스트': { domSpray: true } } }),
+  liquid('beauty', '향수', ['향수'], { kw: '퍼퓸', domSpray: true }),
   liquid('beauty', '피부', ['파운데이션', '쿠션', '컨실러', '프라이머'], { kw: '베이스 메이크업 화장품' }),
   { cat: 'beauty', name: '가루형', members: ['섀도우 (아이섀도우·쉐딩)', '파우더', '쉐딩'], kw: '아이섀도 분말 가루 베이비파우더', cabin: ok('미국행은 350ml 초과 시 추가 검사'), checked: ok() },
   liquid('beauty', '립', ['립틴트', '립스틱', '립글로스'], { kw: '틴트' }),
   liquid('beauty', '아이 메이크업', ['마스카라', '아이라이너'], { kw: '눈화장' }),
   { cat: 'beauty', name: '스틱형', members: ['쉐딩스틱', '립라이너'], kw: '스틱', cabin: ok(), checked: ok() },
   liquid('beauty', '세면용품', ['렌즈 세척액', '아이 리무버', '네일 리무버', '클렌징 오일', '클렌징 워터', '클렌징 폼'], { kw: '렌즈 식염수 클렌저 리무버 아세톤 세안' }),
-  liquid('beauty', '스프레이', ['헤어스프레이', '픽서', '드라이 샴푸'], { kw: '헤어 스프레이 메이크업 픽서 고정 드라이샴푸 에어로졸' }),
+  liquid('beauty', '스프레이', ['헤어스프레이', '픽서', '드라이 샴푸'], { kw: '헤어 스프레이 메이크업 픽서 고정 드라이샴푸 에어로졸', domSpray: true }),
   {
     cat: 'beauty', name: '헤어', members: ['헤어드라이기', '유선 고데기', '무선 고데기'], kw: '드라이기 드라이어 고데기 매직기',
     variants: [
@@ -68,8 +75,8 @@ const GROUPS = [
 
   // ───────── 2. 액체·젤·스프레이 ─────────
   liquid('liquid', '위생용품', ['샴푸', '린스', '트리트먼트', '바디워시', '핸드워시', '치약', '가글액'], { kw: '세면도구 컨디셔너 샤워젤 물비누 양치 구강청결제' }),
-  liquid('liquid', '탈취제', ['탈취제'], { kw: '스프레이 페브리즈' }),
-  liquid('liquid', '방향제', ['방향제'], { kw: '스프레이 디퓨저' }),
+  liquid('liquid', '탈취제', ['탈취제'], { kw: '스프레이 페브리즈', domSpray: true }),
+  liquid('liquid', '방향제', ['방향제'], { kw: '스프레이 디퓨저', domSpray: true }),
   liquid('liquid', '액체 접착제', ['액체 접착제'], { kw: '본드 풀' }),
   liquid('liquid', '손소독제', ['손소독제'], { kw: '손세정제 소독 알코올젤', cabin: cond(LIQ + '\n1인당 총 500ml 이하'), domNote: '1인당 총 500ml 이하' }),
   { cat: 'liquid', name: '살충제 스프레이', members: ['살충제 스프레이'], kw: '모기약 에프킬라 스프레이', cabin: no(), checked: no() },
@@ -79,8 +86,8 @@ const GROUPS = [
     cat: 'elec', name: '배터리 내장형 기기', big: true, icon: '📱',
     members: DEVICES,
     kw: '랩탑 아이패드 핸드폰 스마트폰 카메라 에어팟 이어폰 헤드셋 아이코스 애플워치 손풍기 칫솔 닌텐도 스위치 면도기 쉐이버',
-    info: '🔋 배터리 용량을 확인하세요 — ' + BATTERY_WH + '. 전동면도기는 기내·위탁 모두 가능해요.',
-    cabin: ok('기내 반입 가능'), checked: cond('전원을 끄면 가능하나 기내 휴대 권장'), rec: 'cabin',
+    info: '🔋 배터리 용량을 확인하세요\n' + DEVICE_WH + '\n전동면도기는 기내·위탁 모두 가능해요.', cabinLimit: true,
+    cabin: cond(DEVICE_WH), checked: cond('전원을 끄면 가능하나 기내 휴대 권장'), rec: 'cabin',
     memberRules: { '전동면도기': { cabin: ok('기내 반입 가능'), checked: ok('위탁 반입 가능') } },
   },
   {
@@ -89,13 +96,13 @@ const GROUPS = [
     kw: '분리형 외장 배터리 탈착 본체',
     info: '🔋 배터리를 뺄 수 있는 기기예요. 본체와 배터리를 나눠서 담으세요. 배터리는 꼭 빼서 기내 가방에 넣어야 해요.',
     variants: [
-      { name: '본체', icon: '💻', members: DEVICES, cabin: ok('기내 반입 가능'), checked: cond('배터리를 분리한 본체만 위탁 가능') },
-      { name: '배터리', icon: '🔋', members: DEVICES.map((d) => d + ' 배터리'), lockCabin: true,
-        cabin: cond('배터리 반드시 기내 휴대\n' + BATTERY_WH), checked: no('위탁 불가 — 반드시 기내 휴대'),
+      { name: '본체', icon: '💻', members: DEVICES, cabinLimit: true, cabin: ok('기내 반입 가능'), checked: cond('배터리를 분리한 본체만 위탁 가능') },
+      { name: '배터리', icon: '🔋', members: DEVICES.map((d) => d + ' 배터리'), lockCabin: true, cabinLimit: true,
+        cabin: cond('배터리 반드시 기내 휴대\n' + DEVICE_WH), checked: no('위탁 불가 — 반드시 기내 휴대'),
         tip: '분리한 배터리는 화재 위험 때문에 위탁 수하물에 넣을 수 없어요.' },
     ],
   },
-  { cat: 'elec', name: '보조배터리', members: ['보조배터리'], kw: '배터리 파워뱅크 리튬', cabin: cond(BATTERY_WH), checked: no('화재 위험 — 위탁 절대 불가') },
+  { cat: 'elec', name: '보조배터리', members: ['보조배터리'], caution: '주의하세요. 항공사별 승인이 필요합니다', kw: '배터리 파워뱅크 리튬', cabin: cond(BATTERY_WH), checked: no('화재 위험 — 위탁 절대 불가') },
   { cat: 'elec', name: '건전지', members: ['AA 건전지', 'AAA 건전지'], kw: '배터리 알칼라인', cabin: ok('알칼라인 배터리 기준'), checked: ok('알칼라인 배터리 기준') },
   { cat: 'elec', name: '습식 배터리', members: ['습식 배터리'], kw: '배터리 납축전지', cabin: no('항공기 탑재 불가'), checked: no('항공기 탑재 불가') },
 
@@ -124,7 +131,7 @@ const GROUPS = [
   { cat: 'life', name: '고체형 음식', members: ['과자', '초콜릿', '사탕', '즉석밥', '견과류', '한약·홍삼 (가루·환)'], kw: '간식 음식 햇반 건강보조식품 영양제', cabin: ok('고체 형태'), checked: ok() },
   liquid('life', '액체형 음식', ['한약·홍삼 (액체)', '음료수', '생수', '주스', '우유', '꿀', '잼', '땅콩버터', '김치', '고추장', '된장', '간장', '케첩', '젤리 (푸딩)'], { kw: '음식 음료 물 커피 반찬 장류 소스 케찹 파우치' }),
   { cat: 'life', name: '면세점 구매 술·화장품', members: ['면세점 구매 술', '면세점 구매 화장품'], kw: '면세품 주류 위스키 와인 술 화장품', cabin: ok('기내 반입 가능'), checked: ok('위탁 반입 가능') },
-  { cat: 'life', name: '육류', members: ['육류'], kw: '고기 육포 소시지 음식', cabin: cond(LIQ + '\n도착 공항 입국 금지 주의'), checked: cond('항공사별 다름'), liq: true, rec: 'checked', tip: '많은 국가에서 육류 입국을 금지해요. 도착 국가 검역 규정을 확인하세요.' },
+  { cat: 'life', name: '육류·생선', members: ['육류', '생선'], kw: '고기 육포 소시지 음식 생선 해산물 건어물 오징어 멸치', caution: '주의하세요. 나라별 확인 필요', cabin: cond('밀봉 권장'), checked: cond('항공사별 다름'), rec: 'checked', tip: '많은 국가에서 육류·생선 입국을 금지해요. 도착 국가 검역 규정을 확인하세요.' },
   { cat: 'life', name: '컵라면', members: ['컵라면'], kw: '라면 음식', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
   { cat: 'life', name: '고체 의약품', members: ['비타민', '알약 (처방약)', '알약 (일반약)'], kw: '약 의약품 영양제 진통제 처방약 일반약', cabin: ok(), checked: ok(), rec: 'cabin' },
   liquid('life', '액체 의약품', ['연고', '파스', '소독약', '물약·시럽'], { kw: '약 크림 패치 과산화수소 빨간약 시럽', cabin: cond(LIQ + '\n100ml 초과 시 처방전 또는 의사 소견서 필요') }),
@@ -138,7 +145,7 @@ const GROUPS = [
       { name: '이유식·모유 (보냉팩)', cabin: cond('완전히 얼어 있으면 기내 가능, 유아 동반 시 100ml 초과 가능'), checked: ok(), rec: 'cabin', tip: '만 6세 이하 유아 동반 시 비행 중 사용할 분량은 기내 반입 가능해요.' },
     ],
   },
-  { cat: 'life', name: '아이스팩', members: ['아이스팩'], kw: '보냉 얼음팩', cabin: cond(LIQ), checked: chk(), liq: true },
+  { cat: 'life', name: '아이스팩', members: ['아이스팩'], kw: '보냉 얼음팩', cabin: cond(LIQ), checked: ok(), liq: true, tip: LIQ_TIP },
   { cat: 'life', name: '목발·지팡이', members: ['목발', '지팡이'], kw: '보행', cabin: ok(), checked: ok(), rec: 'cabin' },
   { cat: 'life', name: '보청기', members: ['보청기'], kw: '의료', cabin: ok(), checked: ok(), rec: 'cabin' },
   { cat: 'life', name: '유리 제품', members: ['유리 제품'], kw: '유리 그릇 병', cabin: ok(), checked: ok() },
@@ -196,6 +203,7 @@ const RULES = [
       `국제선 기내 휴대: 개별 용기 <b>100ml 이하</b>, 1인당 <b>${ZIP}</b>`,
       '용기에 <b>용량 표기가 없을 경우 기내 반입 불가</b>',
       '국내선: 개별 용기당 <b>500ml 이하</b>, 1인 합계 <b>2L 이내</b> 반입 가능',
+      '국내선 스프레이류(스프레이·향수·방향제·탈취제·미스트): 인화성이 없는 것만 총 2kg(2L) 범위 내에서 1개당 500g(500ml) 이하',
       '액체·젤 형태 음식물은 100ml 초과 시 위탁수하물로 처리',
       '손소독제는 1인당 총 500ml 이하',
       '파우더는 미국행의 경우 350ml 초과 시 추가 검사',
@@ -205,9 +213,11 @@ const RULES = [
     title: '배터리 기준', icon: '🔋',
     items: [
       '리튬 이온 배터리(보조배터리·여분 배터리)는 화재 위험 때문에 <b>위탁수하물 절대 불가</b>',
-      BATTERY_WH,
-      '160Wh 초과: 기내 및 위탁수하물 모두 불가',
-      '배터리 내장형 기기: 기내 반입 가능, 위탁은 전원을 끄면 가능하나 기내 권장',
+      '보조배터리: 100Wh 이하 1인당 최대 2개 / 100Wh 초과~160Wh 이하 항공사 승인 후 최대 2개 / 160Wh 초과 반입 불가',
+      '보조배터리 금속 단자는 절연테이프로 감싸거나 개별 포장',
+      '배터리 내장형·외장형 기기: 용량 100Wh 이하 기내 반입 가능, 100Wh 초과 시 기내 반입 불가',
+      '보조배터리를 제외한 100Wh 이하 배터리 기기는 기내에 <b>최대 5개</b>까지',
+      '배터리 내장형 기기: 위탁은 전원을 끄면 가능하나 기내 권장',
       '배터리 외장형(분리형) 기기: 배터리는 반드시 기내 휴대, 본체만 위탁 가능',
       '습식 배터리는 항공기 탑재 불가',
     ],
