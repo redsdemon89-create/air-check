@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="starting">
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -81,5 +81,17 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <div id="start" class="start" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="start-box">
+      <div class="start-plane" aria-hidden="true">✈</div>
+      <h1 id="start-title">AIR CHECK</h1>
+      <p>어떤 항공편을 타시나요?</p>
+      <div class="start-btns">
+        <button class="start-btn" data-start="intl"><span>🌏</span><b>국제선</b><small>해외로 가는 항공편</small></button>
+        <button class="start-btn" data-start="dom"><span>🛫</span><b>국내선</b><small>국내 도시 간 항공편</small></button>
+      </div>
+      <p class="start-note">선택한 뒤에도 위쪽에서 바꿀 수 있어요.</p>
+    </div>
+  </div>
 </body>
 </html>

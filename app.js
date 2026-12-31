@@ -35,7 +35,7 @@
   }
   function checkedOf(u) {
     if (u.custom) return { s: 'check', n: '' };
-    if (sprayDom(u)) return { s: 'cond', n: SPRAY_DOM };
+    if (sprayDom(u)) return { s: 'ok', n: '' };
     return dom(u) ? { s: 'ok', n: '' } : u.checked;
   }
   const isCond = (u) => cabinOf(u).s === 'cond' || checkedOf(u).s === 'cond';
@@ -76,7 +76,7 @@
   }).length;
 
   function recSentence(u) {
-    if (sprayDom(u)) return [recOf(u), `<b>${ZONES[recOf(u)].label}</b>을 추천해요`, '인화성 스프레이는 기내·위탁 모두 반입할 수 없어요.'];
+    if (sprayDom(u)) return [recOf(u), `<b>${ZONES[recOf(u)].label}</b>을 추천해요`, '인화성 스프레이는 반입할 수 없어요.'];
     if (dom(u)) return [recOf(u), `<b>${ZONES[recOf(u)].label}</b>을 추천해요`, '국내선은 기내·위탁 모두 가능해요. (용기당 500ml 이하, 1인 합계 2L 이내)'];
     const rec = recOf(u);
     const c = cabinOf(u), k = checkedOf(u);
@@ -370,7 +370,7 @@
         ${z === 'no' ? '<span class="x-mark">✕</span>' : `<button class="tick ${done ? 'on' : ''}" data-act="done" data-k="${esc(e.k)}" aria-label="챙김 표시">${done ? '✓' : ''}</button>`}
         <div class="bag-text">
           <span class="bag-name">${e.label ? esc(e.label) + ` <small>${esc(u.full)}</small>` : name}</span>
-          ${note ? `<span class="bag-note ${st && st.s === 'cond' ? 'is-cond' : ''}">${esc(note)}</span>` : ''}
+          ${note && !(st && st.s === 'cond') ? `<span class="bag-note ${st && st.s === 'cond' ? 'is-cond' : ''}">${esc(note)}</span>` : ''}
         </div>
         ${canMove ? `<button class="move" data-act="move" data-k="${esc(e.k)}">${z === 'cabin' ? '위탁으로 ⇄' : '기내로 ⇄'}</button>` : ''}
         <button class="icon-btn del" data-act="remove" data-k="${esc(e.k)}" aria-label="삭제">✕</button>
@@ -533,6 +533,15 @@
   }));
   $('#q').addEventListener('input', (e) => { query = e.target.value.trim(); openId = null; renderSearch(); });
   $('#q-clear').addEventListener('click', () => { query = ''; $('#q').value = ''; openId = null; renderSearch(); $('#q').focus(); });
+
+  // 시작 화면: 국제선/국내선을 고르면 앱이 열림
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-start]');
+    if (!b) return;
+    state.mode = b.dataset.start; save();
+    $('#start').hidden = true; document.body.classList.remove('starting');
+    render();
+  });
 
   render();
 })();
